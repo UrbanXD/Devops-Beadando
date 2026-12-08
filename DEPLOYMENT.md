@@ -8,8 +8,7 @@ A konverter helyi Kind-klaszteren futtatható külön fejlesztői és staging k�
 - Kind
 - kubectl
 - Helm 3
-- OpenSSL
-- Python 3
+- Python 3 (OpenSSL opcionális)
 
 ## Fejlesztői telepítés
 
@@ -78,10 +77,70 @@ A `1` helyére a `helm history` kimenetében látható korábbi, működő reví
 
 A Helm a Kubernetes-erőforrások és image-verziók korábbi állapotát állítja vissza; az adatbázis-sémát, PostgreSQL-adatokat és konverziós fájlokat nem. Új adatbázis-migrációnál ezért előre- és visszafelé kompatibilis kiadási sorrend szükséges. A namespace törlése az ott tárolt adatokat is eltávolíthatja.
 
+## GitOps kiadás Argo CD-vel
+
+A GitOps kiadás külön `converter-gitops-dev` és `converter-gitops-staging` namespace-t használ. Ezek nem a kézi Helm kiadás namespace-ei. Egy Kubernetes-erőforráscsoportot csak az egyik módszer kezeljen.
+
+A `main` ágra merge-elt változásoknál a CI előbb tesztel, image-et épít, biztonsági vizsgálatokat és security gate-et futtat, majd a sikeres ellenőrzés után a már vizsgált image artifactet publikálja a GitHub Container Registrybe. A publikált image commit SHA taget és registry digestet kap. A CI ezután fejlesztői promotion PR-t nyit, amely a Gitben rögzíti mindkét image digestjét. A deployment csak a PR merge-e után indul: az Argo CD a `main` ágat figyeli és automatikusan összehangolja a klasztert a charttal. A CI nem kap Kubernetes-hozzáférést.
+
+A GitOps használatának előfeltételei:
+
+- A GitOps fájlok merge-elve vannak a `main` ágba, és az előkészítendő környezet értékfájlában már mindkét image digest szerepel.
+- A backend és frontend GHCR package publikusan olvasható a klaszterből. Privát package-hez külön, klaszteroldali `imagePullSecret`-kezelés szükséges.
+- A GitHub repository Actions beállításainál engedélyezett a workflow-k pull request létrehozása. A workflow csak a `main` ágon merge-elt, ellenőrzött változások után publikál image-et.
+- A bootstrap script helyi Kind klasztert, `kubectl`-t és `python3`-at használ. A hiányzó runtime Secret értékeit OpenSSL-lel, vagy annak hiányában Python `secrets` modullal állítja elő.
+
+Fejlesztői környezet előkészítése és Argo CD telepítése:
+
+```sh
+bash scripts/bootstrap-gitops.sh development
+```
+
+Másik Kind klaszter vagy Kubernetes context esetén:
+
+```sh
+KUBE_CONTEXT=kind-converter-stage bash scripts/bootstrap-gitops.sh development converter-stage
+```
+
+Az alkalmazás állapota és a workloadok:
+
+```sh
+kubectl --context kind-converter -n argocd get applications
+kubectl --context kind-converter -n converter-gitops-dev get deployments,statefulsets,pods,pvc
+```
+
+Az Argo CD Application a Helm chartot rendereli, az erőforrás-életciklust az Argo CD kezeli. Az automatikus sync mellett a `selfHeal` visszaigazítja a klaszterben kézzel módosított eltéréseket; az automatikus `prune` kikapcsolva marad, hogy egy Gitből törölt erőforrás vagy értékfájl ne törölje automatikusan a tárolókat. Az árva erőforrások eltávolítása külön, ellenőrzött művelet.
+
+Staging promotion fejlesztői ellenőrzés után:
+
+```sh
+python3 scripts/update-gitops-values.py promote development staging
+```
+
+A parancs a fejlesztői értékfájlból ugyanazokat a repository-, tag- és digestértékeket másolja át a staging fájlba. A staging változás külön PR-ként review-zható és merge-elhető. Ez nem épít új image-et. A merge után a staging Application telepítése:
+
+```sh
+bash scripts/bootstrap-gitops.sh staging
+```
+
+GitOps visszaállítás a hibás promotion commit visszavonásával:
+
+```sh
+git revert <promotion-commit>
+```
+
+A revertet merge-elve az Argo CD az előző Gitben tárolt image digestre és chartállapotra áll vissza. GitOps namespace-ben a Helm CLI `rollback` parancsa nem használható; az helyi, közvetlenül Helm által kezelt kiadáshoz tartozik. A `GITHUB_TOKEN` által nyitott promotion PR ellenőrzéseit a GitHub beállításaitól függően karbantartónak jóvá kell hagynia.
+
 ## Fájlok és döntések
 
 - `deploy/helm/converter/` — API, web, PostgreSQL, PVC-k és ellenőrző probe-ok Helm chartja.
 - `values-development.yaml`, `values-staging.yaml` — környezetenkénti tárolóméretek és image-beállítások.
 - `scripts/deploy-k8s.sh` — klaszter, build, telepítés, titkok és rollback egy scriptben.
+- `deploy/argocd/applications/` — Argo CD Application deklarációk.
+- `values-gitops-development.yaml`, `values-gitops-staging.yaml` — GitOps környezetek image digestjei.
+- `scripts/bootstrap-gitops.sh` — Argo CD és kiválasztott GitOps környezet előkészítése.
+- `scripts/publish-gitops-images.sh` — ellenőrzött CI image artifact publikálása GHCR-be.
+- `scripts/create-gitops-promotion-pr.sh` — fejlesztői image promotion PR létrehozása/frissítése.
+- `scripts/update-gitops-values.py` — digest értékek beállítása, validálása és környezetek közötti promotionja.
 
 Az API környezetenként egy példánnyal fut, mert a konverziós fájltár `ReadWriteOnce` PVC-t használ. A Kubernetes namespace-ek elkülönítik az erőforrásokat, de önmagukban nem biztonsági határok. A refresh cookie HTTPS-beállítása csak TLS-es ingress vagy proxy bevezetése után kapcsolható be.
