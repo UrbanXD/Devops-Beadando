@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: "{{ .Values.image.frontend.repository }}:{{ .Values.image.frontend.tag }}"
+          image: {{ include "converter.imageReference" .Values.image.frontend | quote }}
           imagePullPolicy: {{ .Values.image.frontend.pullPolicy }}
           ports:
             - name: http

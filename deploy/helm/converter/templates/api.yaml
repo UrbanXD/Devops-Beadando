@@ -70,7 +70,7 @@ spec:
               drop: [ALL]
       containers:
         - name: api
-          image: "{{ .Values.image.backend.repository }}:{{ .Values.image.backend.tag }}"
+          image: {{ include "converter.imageReference" .Values.image.backend | quote }}
           imagePullPolicy: {{ .Values.image.backend.pullPolicy }}
           ports:
             - name: http
