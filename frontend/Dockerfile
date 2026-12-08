@@ -24,6 +24,8 @@ RUN npm run build
 
 FROM nginx:1.31.8-alpine3.24-slim
 
+LABEL org.opencontainers.image.source="https://github.com/UrbanXD/Devops-Beadando"
+
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 

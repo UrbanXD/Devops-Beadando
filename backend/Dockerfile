@@ -23,6 +23,8 @@ COPY healthcheck.py ./healthcheck.py
 COPY alembic.ini ./alembic.ini
 COPY alembic ./alembic
 
+LABEL org.opencontainers.image.source="https://github.com/UrbanXD/Devops-Beadando"
+
 ENV HOME=/home/converter
 USER 10001:10001
 
