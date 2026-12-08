@@ -4,10 +4,12 @@ image:
   backend:
     repository: converter-backend
     tag: local
+    digest: ""
     pullPolicy: IfNotPresent
   frontend:
     repository: converter-frontend
     tag: local
+    digest: ""
     pullPolicy: IfNotPresent
 
 api:

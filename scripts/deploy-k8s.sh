@@ -14,6 +14,7 @@ Használat:
   $0 cluster [kind-klaszter]
   $0 build <verzió-tag> [kind-klaszter]
   $0 <development|staging> <verzió-tag> [kind-klaszter]
+  $0 prepare <development|staging> [kind-klaszter] [namespace]
   $0 rollback <development|staging> <helm-revízió> [kind-klaszter]
 
 A Kind-klaszter alapértelmezése: converter. A kubectl context alapértelmezése: kind-<klaszter>.
@@ -127,9 +128,13 @@ ensure_runtime_secret() {
     fi
     printf 'A meglévő Secret újrafelhasználása a(z) %s namespace-ben.\n' "$NAMESPACE"
   else
-    require_commands openssl
-    postgres_password="${POSTGRES_PASSWORD:-$(openssl rand -hex 32)}"
-    jwt_secret_key="${JWT_SECRET_KEY:-$(openssl rand -hex 32)}"
+    if command -v openssl >/dev/null 2>&1; then
+      postgres_password="${POSTGRES_PASSWORD:-$(openssl rand -hex 32)}"
+      jwt_secret_key="${JWT_SECRET_KEY:-$(openssl rand -hex 32)}"
+    else
+      postgres_password="${POSTGRES_PASSWORD:-$(python3 -c 'import secrets; print(secrets.token_hex(32))')}"
+      jwt_secret_key="${JWT_SECRET_KEY:-$(python3 -c 'import secrets; print(secrets.token_hex(32))')}"
+    fi
   fi
 
   if [[ ${#jwt_secret_key} -lt 32 ]]; then
@@ -213,6 +218,29 @@ deploy_environment() {
   kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" get deployments,statefulsets,pods,pvc
 }
 
+prepare_environment() {
+  local environment="$1"
+  local cluster_name="${2:-$KIND_CLUSTER}"
+  local namespace_override="${3:-}"
+  set_cluster_context "$cluster_name"
+  select_environment "$environment"
+  if [[ -n "$namespace_override" ]]; then
+    [[ "$namespace_override" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || {
+      echo "Hiba: érvénytelen Kubernetes namespace: $namespace_override" >&2
+      exit 2
+    }
+    NAMESPACE="$namespace_override"
+  fi
+  require_commands kind kubectl python3 base64 mktemp
+  ensure_existing_kind_context
+  kubectl --context "$KUBE_CONTEXT" cluster-info >/dev/null
+  kubectl --context "$KUBE_CONTEXT" create namespace "$NAMESPACE" \
+    --dry-run=client -o yaml \
+    | kubectl --context "$KUBE_CONTEXT" apply -f -
+  ensure_runtime_secret
+  printf 'Előkészítve: %s namespace a(z) %s contextben.\n' "$NAMESPACE" "$KUBE_CONTEXT"
+}
+
 rollback_environment() {
   local environment="$1"
   local revision="$2"
@@ -254,6 +282,10 @@ case "$ACTION" in
   development|staging)
     [[ $# -ge 2 && $# -le 3 ]] || usage
     deploy_environment "$1" "$2" "${3:-$KIND_CLUSTER}"
+    ;;
+  prepare)
+    [[ $# -ge 2 && $# -le 4 ]] || usage
+    prepare_environment "$2" "${3:-$KIND_CLUSTER}" "${4:-}"
     ;;
   rollback)
     [[ $# -ge 3 && $# -le 4 ]] || usage
