@@ -13,7 +13,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Az API indulásakor az adatbázis-migrációk automatikusan lefutnak. A PostgreSQL-adatok a `postgres-data` nevű Docker volume-ban maradnak meg. A migrációs fájlok készítésének és futtatásának leírása: [MIGRACIOK.md](MIGRACIOK.md).
+Az API indulásakor az adatbázis-migrációk automatikusan lefutnak. A PostgreSQL-adatok a `postgres-data` nevű Docker volume-ban maradnak meg. A migrációs fájlok készítésének és futtatásának leírása: [MIGRATION.md](MIGRATION.md).
+
+Az architektúra és a fontos döntések: [ARCHITECTURE.md](ARCHITECTURE.md). A dokumentált felhasználói folyamatok: [USER_FLOWS.md](USER_FLOWS.md).
 
 ## Elérési pontok
 
@@ -33,6 +35,10 @@ Ha egy korábbi, rootként futó API után `/data` alatti `PermissionError` jele
 ## Megfigyelhetőség
 
 Az API Prometheus-metrikákat és kérésazonosítóval ellátott JSON eseménynaplókat ad. A helyi Prometheus és Grafana indítása, a dashboard, az SLI/SLO definíciója és a naplók elérése: [OBSERVABILITY.md](OBSERVABILITY.md).
+
+## AI-használat
+
+Az AI-támogatás és a javaslatok szakmai ellenőrzésének rövid leírása: [AI_USAGE.md](AI_USAGE.md).
 
 ## Kubernetes fejlesztői és staging környezet
 
@@ -107,6 +113,9 @@ A jelszavak Argon2 hashként, a refresh tokenek SHA-256 hashként kerülnek az a
 - `compose.yaml` — helyi fejlesztői környezet.
 - `deploy/helm/converter/` — Kubernetes Helm chart.
 - `DEPLOYMENT.md` — fejlesztői/staging telepítés és visszaállítás.
+- `ARCHITECTURE.md` — rendszerfelépítés és architektúra-döntések.
+- `USER_FLOWS.md` — dokumentált felhasználói folyamatok és hibaút.
+- `AI_USAGE.md` — AI-használat és ellenőrzési folyamat.
 - `observability/` — Prometheus scrape, riasztás és Grafana dashboard konfiguráció.
 - `OBSERVABILITY.md` — metrikák, naplózás és SLI/SLO leírása.
 - `.env.example` — helyi konfiguráció mintája.

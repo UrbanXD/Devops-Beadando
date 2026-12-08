@@ -41,11 +41,22 @@ A dashboard SLI panelje nem mutat 100%-ot forgalom nélkül: ilyenkor nincs mér
 
 Az alkalmazás számlálói memóriában vannak, ezért az API újraindításakor nullázódnak. Prometheus a begyűjtött mintákból folytatja a számítást; az újraindítás előtt még le nem scrape-elt események nem állíthatók vissza.
 
-A Prometheus `ConversionSLOHighBurnRate` riasztása akkor aktiválódik, ha legalább tíz konverzió mellett az 5 perces rossz kimeneti arány tartósan meghaladja a 10%-ot. Ez a 99%-os cél 1%-os hibakeretéhez képest tízszeres burn rate. A `PrometheusScrapeFailed` jelzés a metrikagyűjtési hibát mutatja; ez önmagában nem bizonyít felhasználói API-hibát. A riasztások a Prometheus felületén láthatók, külső értesítési csatorna nincs beállítva.
+A Prometheus `ConversionSLOHighBurnRate` riasztása akkor aktiválódik, ha legalább tíz érvényes konverziós kísérlet mellett az 5 perces rossz kimeneti arány tartósan meghaladja a 10%-ot. A szabály két percig fennálló feltételt vár. Ez a 99%-os cél 1%-os hibakeretéhez képest tízszeres burn rate. A `PrometheusScrapeFailed` jelzés a metrikagyűjtési hibát mutatja; ez önmagában nem bizonyít felhasználói API-hibát. A riasztások a Prometheus felületén láthatók, külső értesítési csatorna nincs beállítva.
+
+## Riasztási ellenőrzés
+
+| Riasztás | Jelentés | Első ellenőrzések |
+|---|---|---|
+| `ConversionSLOHighBurnRate` | A konverziós hibaarány gyorsan fogyasztja az SLO hibakeretét. | Grafana konverziós és SLI panelek; `docker compose logs --since=15m api`; sikeres konverzió kipróbálása. |
+| `PrometheusScrapeFailed` | A Prometheus legalább egy perce nem éri el az API metrikavégpontját. | Prometheus Targets oldal; `docker compose --profile observability ps`; `curl --fail http://127.0.0.1:8000/api/health/ready`; API-naplók. |
+
+A riasztási szabály nem küld külső értesítést; az állapota a Prometheus Alerts oldalon ellenőrizhető. A hibás kiterjesztésű vagy üres feltöltés még a konverziós kísérlet előtt elutasításra kerül, ezért nem számít bele a konverziós SLI-be.
 
 ## Napló és metrika ellenőrzése
 
 Egy sikeres és egy hibás feltöltés után a Grafana dashboardon megjelennek a kérés-, válaszidő- és konverziós adatok. A megfelelő események a `docker compose logs api` kimenetében kereshetők a `request_id`, `direction` és `result` mezők alapján. A Prometheus target állapota a gyűjtés sikerét jelzi; üzleti eredményt a konverziós SLI mutat.
+
+A helyi kézi ellenőrzés során a dashboard frissült, és a riasztás megjelent a Prometheus Alerts oldalon.
 
 ### Kapcsolódó konfigurációk
 
@@ -55,8 +66,11 @@ Egy sikeres és egy hibás feltöltés után a Grafana dashboardon megjelennek a
 - `observability/dashboards/converter.json` — verziózott dashboard.
 - `observability/grafana/provisioning/` — automatikusan betöltött adatforrás és dashboard.
 
-### Manuális teszteléshez hibás pdf generálás
+### Hibás PDF létrehozása
+
+Az alábbi fájl fejlécében szerepel a PDF-jelölés, de a tartalma hibás. A konverter ezért a feldolgozás során hibát jelez.
+
 ```sh
-    printf '%s\n' '%PDF-1.4' 'ez nem valódi PDF' > hibas.pdf
-    ls -l hibas.pdf
-   ```
+printf '%s\n' '%PDF-1.4' 'ez nem valódi PDF' > hibas.pdf
+ls -l hibas.pdf
+```
