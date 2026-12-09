@@ -16,6 +16,7 @@ docker compose up --build
 Az API indulásakor az adatbázis-migrációk automatikusan lefutnak. A PostgreSQL-adatok a `postgres-data` nevű Docker volume-ban maradnak meg. A migrációs fájlok készítésének és futtatásának leírása: [MIGRATION.md](MIGRATION.md).
 
 Az architektúra és a fontos döntések: [ARCHITECTURE.md](ARCHITECTURE.md). A dokumentált felhasználói folyamatok: [USER_FLOWS.md](USER_FLOWS.md).
+Az automatizált ellenőrzések, GitOps kiadások, megfigyelhetőség és helyreállítás eredményei: [EVIDENCE.md](EVIDENCE.md).
 
 ## Elérési pontok
 

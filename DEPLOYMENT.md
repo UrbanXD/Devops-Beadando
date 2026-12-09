@@ -77,6 +77,18 @@ A `1` helyére a `helm history` kimenetében látható korábbi, működő reví
 
 A Helm a Kubernetes-erőforrások és image-verziók korábbi állapotát állítja vissza; az adatbázis-sémát, PostgreSQL-adatokat és konverziós fájlokat nem. Új adatbázis-migrációnál ezért előre- és visszafelé kompatibilis kiadási sorrend szükséges. A namespace törlése az ott tárolt adatokat is eltávolíthatja.
 
+### Kipróbált Helm rollback
+
+2026-12-09-én a Kind `kind-converter` klaszter `converter-dev` namespace-ében a rollback folyamat sikeresen lefutott.
+
+- A `recovery-base-20261209103333` image taggel telepített alapverzió Helm 1-es revízióként, `deployed` állapotban futott.
+- A `recovery-check-20261209103626` taggel végrehajtott frissítés a 2-es revíziót hozta létre; az API és a web Deployment sikeresen rolloutolt.
+- A `bash scripts/deploy-k8s.sh rollback development 1` parancs sikeresen visszaállította az 1-es revíziót. A Helm ezt új, 3-as revízióként rögzítette `Rollback to 1` leírással.
+- A visszaállítás után az API és web Deployment `1/1` kész állapotba került, az adatbázis `1/1` futott, az alkalmazás és az adatbázis PVC-je `Bound` maradt.
+- A `curl --fail http://localhost:5175/` kérés visszaadta a webalkalmazást, a `curl --fail http://localhost:5175/api/health/ready` válasza `{"status":"ready","service":"converter-api"}` volt.
+
+A `recovery-check` tag ugyanazokat az image ID-kat használta, mint az alapverzió; a Kind node új tagként vette fel a már meglévő image-eket. A próba a Helm revízióváltást, visszaállítást és az alkalmazás újbóli elérhetőségét igazolja, külön hibás image-et nem telepített.
+
 ## GitOps kiadás Argo CD-vel
 
 A GitOps kiadás külön `converter-gitops-dev` és `converter-gitops-staging` namespace-t használ. Ezek nem a kézi Helm kiadás namespace-ei. Egy Kubernetes-erőforráscsoportot csak az egyik módszer kezeljen.
