@@ -3,11 +3,11 @@ environment: development
 image:
   backend:
     repository: ghcr.io/urbanxd/devops-beadando/backend
-    tag: sha-8dcc766b94845a0b5c3940a083ea653711318f54
-    digest: sha256:2125c7ca9de99a6bb9d62661f58a659b3bc3c194d20165564da84dc5ef5875a9
+    tag: sha-88969c23963399e4c358b9d30194795e1be269cf
+    digest: sha256:84e4c57b697fb46868439038ebd7b622eee545bec199c1ec2eeeb960610dfbfe
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/urbanxd/devops-beadando/frontend
-    tag: sha-8dcc766b94845a0b5c3940a083ea653711318f54
-    digest: sha256:67a5caa528cc4ce26974e4a47b721a6beea649e0d614aa54e88d28c7e0704aac
+    tag: sha-88969c23963399e4c358b9d30194795e1be269cf
+    digest: sha256:f1fabbfdd5479732563a218cd3bcb804994a575f34881ba9feb47ca0e1c3dde3
     pullPolicy: IfNotPresent
